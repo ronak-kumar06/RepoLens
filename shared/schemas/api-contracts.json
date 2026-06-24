@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RepoLens API Contracts",
+  "version": "1.0.0",
+  "endpoints": {
+    "GET /health": {
+      "description": "Health check endpoint",
+      "response": {
+        "status": "string (healthy)",
+        "ai_available": "boolean",
+        "version": "string"
+      }
+    },
+    "POST /repository/analyze": {
+      "description": "Analyze a repository and return the dependency graph",
+      "request": {
+        "path": "string (absolute path to repository)"
+      },
+      "response": {
+        "nodes": "GraphNode[]",
+        "edges": "GraphEdge[]",
+        "circular_dependencies": "string[][]",
+        "orphan_files": "string[]",
+        "health_score": "integer (0-100)"
+      }
+    },
+    "GET /repository/metrics": {
+      "description": "Get repository-level metrics",
+      "query_params": {
+        "path": "string (absolute path to repository)"
+      },
+      "response": {
+        "total_files": "integer",
+        "total_loc": "integer",
+        "total_dependencies": "integer",
+        "largest_file": "string",
+        "largest_file_loc": "integer",
+        "most_connected_file": "string",
+        "most_connected_count": "integer",
+        "avg_complexity": "float",
+        "max_complexity": "float",
+        "hotspots": "FileMetrics[]",
+        "language_breakdown": "Record<string, integer>",
+        "total_functions": "integer",
+        "total_classes": "integer"
+      }
+    },
+    "POST /ai/explain-file": {
+      "description": "Generate AI explanation for a single file",
+      "request": {
+        "filepath": "string (absolute path to file)"
+      },
+      "response": {
+        "summary": "string",
+        "cached": "boolean",
+        "error": "string | null",
+        "ai_available": "boolean"
+      }
+    },
+    "POST /ai/explain-repository": {
+      "description": "Generate AI architecture insights for the repository",
+      "request": {
+        "path": "string (absolute path to repository)"
+      },
+      "response": {
+        "architecture_summary": "string",
+        "key_modules": "string[]",
+        "insights": "string[]",
+        "risks": "string[]",
+        "suggestions": "string[]",
+        "cached": "boolean",
+        "error": "string | null",
+        "ai_available": "boolean"
+      }
+    }
+  },
+  "types": {
+    "GraphNode": {
+      "id": "string (filepath)",
+      "label": "string (filename)",
+      "filepath": "string",
+      "type": "python | javascript | typescript | c | cpp | other",
+      "loc": "integer",
+      "complexity": "float",
+      "num_functions": "integer",
+      "num_classes": "integer",
+      "num_imports": "integer",
+      "size_bytes": "integer"
+    },
+    "GraphEdge": {
+      "source": "string (filepath)",
+      "target": "string (filepath)",
+      "relationship": "string (dependency)"
+    },
+    "FileMetrics": {
+      "filepath": "string",
+      "filename": "string",
+      "lines_of_code": "integer",
+      "num_functions": "integer",
+      "num_classes": "integer",
+      "num_imports": "integer",
+      "cyclomatic_complexity": "float"
+    }
+  }
+}
