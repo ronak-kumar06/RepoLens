@@ -8,8 +8,7 @@ load_dotenv()
 
 from database.connection import engine
 from database import models
-from routers import health
-
+from routers import health, repository
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -33,8 +32,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Phase 1: Health endpoint only
 app.include_router(health.router, tags=["Health"])
+app.include_router(repository.router, prefix="/repository", tags=["Repository"])
 
 if __name__ == "__main__":
     import uvicorn
