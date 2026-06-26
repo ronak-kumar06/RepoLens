@@ -1,101 +1,105 @@
-import Image from "next/image";
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Search, FolderGit2, Activity, Brain } from "lucide-react"
+import { Button } from "@/components/ui/Button"
+import { useRepoStore } from "@/store/repoStore"
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [path, setPath] = useState("")
+  const router = useRouter()
+  const { analyzeRepo, isAnalyzing, error } = useRepoStore()
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const handleAnalyze = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!path.trim()) return
+
+    await analyzeRepo(path.trim())
+    
+    // If we didn't hit an error in the store, redirect to dashboard
+    if (!useRepoStore.getState().error) {
+      router.push("/dashboard")
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center p-6 lg:p-24 bg-background relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 bg-gradient-mesh opacity-50 pointer-events-none" />
+      <div className="absolute -top-40 -right-40 w-96 h-96 bg-accent rounded-full blur-[128px] opacity-20 pointer-events-none" />
+      <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-accent rounded-full blur-[128px] opacity-20 pointer-events-none" />
+
+      <div className="z-10 max-w-3xl w-full flex flex-col items-center text-center space-y-8 animate-fade-in">
+        
+        {/* Logo / Header */}
+        <div className="flex flex-col items-center space-y-4">
+          <div className="p-4 bg-surface-2 rounded-2xl shadow-xl shadow-accent-glow ring-1 ring-border">
+            <FolderGit2 className="w-12 h-12 text-accent animate-bounce-subtle" />
+          </div>
+          <h1 className="text-4xl lg:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-muted">
+            RepoLens
+          </h1>
+          <p className="text-lg lg:text-xl text-muted max-w-2xl">
+            Transform any local repository into an interactive visual knowledge graph. Understand architecture, dependencies, and code health instantly.
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+
+        {/* Input Form */}
+        <form onSubmit={handleAnalyze} className="w-full max-w-xl space-y-4 pt-8">
+          <div className="relative flex items-center group">
+            <div className="absolute left-4 text-muted group-focus-within:text-accent transition-colors">
+              <Search className="w-5 h-5" />
+            </div>
+            <input
+              type="text"
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder="Enter absolute path (e.g. C:\Users\name\project)"
+              className="w-full h-14 pl-12 pr-4 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all shadow-lg"
+              required
+            />
+          </div>
+          
+          {error && (
+            <p className="text-danger text-sm animate-fade-in bg-danger/10 border border-danger/20 py-2 px-4 rounded-lg">
+              {error}
+            </p>
+          )}
+
+          <Button 
+            type="submit" 
+            disabled={!path.trim() || isAnalyzing}
+            className="w-full h-12 text-lg font-semibold rounded-xl"
+          >
+            {isAnalyzing ? (
+              <span className="flex items-center space-x-2">
+                <Search className="w-5 h-5 animate-spin-slow" />
+                <span>Analyzing Repository...</span>
+              </span>
+            ) : (
+              "Analyze Repository"
+            )}
+          </Button>
+        </form>
+
+        {/* Features Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-16 w-full">
+          {[
+            { icon: FolderGit2, title: "Dependency Graph", desc: "Interactive visualization of module relationships and cycles" },
+            { icon: Activity, title: "Health Metrics", desc: "LOC, cyclomatic complexity, and hotspots at a glance" },
+            { icon: Brain, title: "AI Explanations", desc: "Gemini-powered file summaries and architecture insights" }
+          ].map((feature, i) => (
+            <div key={i} className="glass-card p-6 rounded-2xl flex flex-col items-center text-center space-y-3">
+              <div className="p-3 rounded-xl bg-accent/10 text-accent">
+                <feature.icon className="w-6 h-6" />
+              </div>
+              <h3 className="font-semibold text-foreground">{feature.title}</h3>
+              <p className="text-sm text-muted">{feature.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </main>
+  )
 }
