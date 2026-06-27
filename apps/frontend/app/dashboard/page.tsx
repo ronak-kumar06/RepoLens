@@ -7,8 +7,9 @@ import { Skeleton } from "@/components/ui/Skeleton"
 import { Button } from "@/components/ui/Button"
 import { Network, ListTree, BrainCircuit, BarChart3 } from "lucide-react"
 
+import { DependencyGraph } from "@/components/graph/DependencyGraph"
+
 // Stubs for next phases
-const DependencyGraph = () => <div className="w-full h-full flex items-center justify-center text-muted">Dependency Graph Area (Phase 7)</div>
 const FileDetailsPanel = () => <div className="w-80 h-full border-l border-border bg-surface flex items-center justify-center text-muted text-center p-4">File Details (Phase 8)</div>
 const MetricsOverview = () => <div className="h-24 border-b border-border bg-surface flex items-center justify-center text-muted">Metrics Overview (Phase 9)</div>
 const HeatmapView = () => <div className="w-full h-full flex items-center justify-center text-muted">Complexity Heatmap (Phase 10)</div>
