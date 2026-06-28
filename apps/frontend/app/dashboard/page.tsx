@@ -3,17 +3,13 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useRepoStore } from "@/store/repoStore"
-import { Skeleton } from "@/components/ui/Skeleton"
 import { Button } from "@/components/ui/Button"
 import { Network, ListTree, BrainCircuit, BarChart3 } from "lucide-react"
-
 import { DependencyGraph } from "@/components/graph/DependencyGraph"
 import { FileDetailsPanel } from "@/components/panels/FileDetailsPanel"
 import { RepoInsightsView } from "@/components/panels/RepoInsightsView"
-
-// Stubs for next phases
-const MetricsOverview = () => <div className="h-24 border-b border-border bg-surface flex items-center justify-center text-muted">Metrics Overview (Phase 9)</div>
-const HeatmapView = () => <div className="w-full h-full flex items-center justify-center text-muted">Complexity Heatmap (Phase 10)</div>
+import { MetricsOverview } from "@/components/dashboard/MetricsOverview"
+import { HeatmapView } from "@/components/dashboard/HeatmapView"
 
 type Tab = 'graph' | 'heatmap' | 'insights'
 
