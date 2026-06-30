@@ -13,6 +13,16 @@ def is_ai_available() -> bool:
     key = get_api_key()
     return bool(key and key.strip() and key != "your_gemini_api_key_here")
 
+def get_ai_client(api_key: str):
+    """Returns a client and a provider name ('openai' or 'gemini')."""
+    if api_key.startswith("sk-"):
+        from openai import OpenAI
+        return OpenAI(api_key=api_key), "openai"
+    else:
+        import google.generativeai as genai
+        genai.configure(api_key=api_key)
+        return genai.GenerativeModel('gemini-2.0-flash'), "gemini"
+
 def hash_file(filepath: str) -> str:
     """Compute SHA256 hash of a file's contents."""
     sha256 = hashlib.sha256()
@@ -36,7 +46,7 @@ def explain_file(filepath: str, db: Session) -> dict:
             "summary": "",
             "cached": False,
             "ai_available": False,
-            "error": "AI features are unavailable. Please set the GEMINI_API_KEY environment variable."
+            "error": "AI features are unavailable. Please set the API KEY in environment variables."
         }
 
     if not Path(filepath).exists():
@@ -97,11 +107,17 @@ Provide exactly 5 bullet points covering:
 Format each bullet point starting with a dash (-). Be specific and technical but concise."""
 
     try:
-        import google.generativeai as genai
-        genai.configure(api_key=get_api_key())
-        model = genai.GenerativeModel('gemini-2.0-flash')
-        response = model.generate_content(prompt)
-        summary = response.text.strip()
+        client, provider = get_ai_client(get_api_key())
+        
+        if provider == "openai":
+            response = client.chat.completions.create(
+                model="gpt-4o",
+                messages=[{"role": "user", "content": prompt}]
+            )
+            summary = response.choices[0].message.content.strip()
+        else:
+            response = client.generate_content(prompt)
+            summary = response.text.strip()
 
         # Store in cache (upsert)
         existing = db.query(AiSummary).filter(AiSummary.filepath == filepath).first()
@@ -116,7 +132,7 @@ Format each bullet point starting with a dash (-). Be specific and technical but
         return {"summary": summary, "cached": False, "ai_available": True, "error": None}
 
     except Exception as e:
-        return {"summary": "", "cached": False, "ai_available": True, "error": f"Gemini API error: {str(e)}"}
+        return {"summary": "", "cached": False, "ai_available": True, "error": f"API error: {str(e)}"}
 
 def explain_repository(repo_path: str, graph_data: dict, metrics: dict, db: Session) -> dict:
     """Generate repository-level architecture insights with caching."""
@@ -129,7 +145,7 @@ def explain_repository(repo_path: str, graph_data: dict, metrics: dict, db: Sess
             "suggestions": [],
             "cached": False,
             "ai_available": False,
-            "error": "AI features are unavailable. Please set the GEMINI_API_KEY environment variable."
+            "error": "AI features are unavailable. Please set the API KEY in environment variables."
         }
 
     # Build repo hash from node filepaths and sizes
@@ -192,18 +208,24 @@ Provide a JSON response (no markdown, just raw JSON) with this exact structure:
 }}"""
 
     try:
-        import google.generativeai as genai
-        genai.configure(api_key=get_api_key())
-        model = genai.GenerativeModel('gemini-2.0-flash')
-        response = model.generate_content(prompt)
-        text = response.text.strip()
+        client, provider = get_ai_client(get_api_key())
         
-        # Clean up potential markdown wrapping
-        if text.startswith('```'):
-            text = text.split('```')[1]
-            if text.startswith('json'):
-                text = text[4:]
-        text = text.strip()
+        if provider == "openai":
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": prompt}],
+                response_format={ "type": "json_object" }
+            )
+            text = response.choices[0].message.content.strip()
+        else:
+            response = client.generate_content(prompt)
+            text = response.text.strip()
+            # Clean up potential markdown wrapping from Gemini
+            if text.startswith('```'):
+                text = text.split('```')[1]
+                if text.startswith('json'):
+                    text = text[4:]
+            text = text.strip()
         
         result = json.loads(text)
 
@@ -244,7 +266,7 @@ Provide a JSON response (no markdown, just raw JSON) with this exact structure:
 
     except json.JSONDecodeError:
         return {
-            "architecture_summary": response.text[:500] if 'response' in locals() else '',
+            "architecture_summary": text[:500] if 'text' in locals() else '',
             "key_modules": [],
             "insights": [],
             "risks": [],
@@ -262,5 +284,5 @@ Provide a JSON response (no markdown, just raw JSON) with this exact structure:
             "suggestions": [],
             "cached": False,
             "ai_available": True,
-            "error": f"Gemini API error: {str(e)}"
+            "error": f"API error: {str(e)}"
         }
