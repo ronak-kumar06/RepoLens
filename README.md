@@ -2,93 +2,78 @@
 
 ![RepoLens Preview](https://via.placeholder.com/1200x600/0F172A/3B82F6?text=RepoLens:+Visual+Architecture+Graph)
 
-**RepoLens** is a powerful Repository Structure Analysis and Visualisation System. It automatically scans local codebases or GitHub repositories, extracts dependency relationships, calculates code metrics, visualizes architecture via interactive graphs, and provides AI-powered explanations using OpenAI or Google's Gemini models.
+**RepoLens** is a full-stack web application designed to automatically analyze, visualize, and explain software repositories. It parses local directories or remote GitHub URLs to extract abstract syntax trees, map file dependencies, calculate cyclomatic complexity, and present the repository as an interactive, draggable force-directed graph. 
 
-Built to solve the problem of navigating unfamiliar codebases, understanding large monorepos, and managing tech debt.
+It is built specifically to help developers quickly understand unfamiliar codebases, locate architectural hotspots, and mitigate technical debt.
 
 ---
 
-## 🎯 Deliverables Achieved
+## ✨ Description & Features
 
-This project successfully implements all requested deliverables:
+While there are existing static analysis tools, RepoLens differentiates itself by combining deep static AST analysis with a modern React Flow visualization and **context-aware AI integrations**.
 
+### Core Deliverables Implemented
 1. **The Backend (Python + FastAPI)**
-   - Includes an engine script (`services/scanner.py` & `dependency_extractor.py`) that traverses a local directory or clones a GitHub URL.
-   - Parses files to detect dependencies, imports, and calculate lines of code (LOC) and cyclomatic complexity.
-   - Exposes REST API endpoints (`/analyze` and `/metrics`) that sends this map (nodes and connecting edges) to the frontend as JSON data.
+   - **Local & Remote Traversal:** Capable of scanning a local file directory or automatically cloning and scanning a public GitHub URL.
+   - **Dependency & Metric Parsing:** Analyzes files (Python, JS/TS, C/C++) to detect internal imports, outgoing edges, Lines of Code (LOC), cyclomatic complexity, and circular dependencies.
+   - **REST API:** Exposes endpoints (`/analyze`, `/metrics`) that serve this deeply parsed map (nodes and edges) as a JSON payload to the frontend.
 
-2. **The Frontend (React + React Flow)**
-   - A fully featured Next.js React project using the `@xyflow/react` library.
-   - Fetches the JSON map from the Python backend via Axios.
-   - Renders the codebase architecture on an infinite, draggable canvas where users can explore, click, and move files around. Includes a D3 force-directed layout for optimal node placement.
+2. **The Frontend (Next.js + React Flow)**
+   - **Infinite Canvas:** Uses `@xyflow/react` to render the JSON map on an infinite, draggable, and scrollable canvas.
+   - **Physics Layout:** Implements D3 force-directed physics to automatically arrange nodes (files) and edges (imports) in an optimal, non-overlapping structure.
+   - **Interactive Exploration:** Users can drag nodes, zoom in/out with the scroll wheel or trackpad, and explore complex architectures visually.
 
-3. **The AI Integration (API Middleware)**
-   - Clicking a node triggers a backend request to the `/explain-file` AI endpoint.
-   - Passes the specific file's text to the AI (supporting both **Google Gemini** and **OpenAI**) with a custom code-review prompt.
-   - Displays the resulting 5-bullet explanation in a sleek side panel (`FileDetailsPanel`) on the React frontend.
-   - Includes a whole-repo Architectural Insight view using the `/explain-repository` endpoint.
-
----
-
-## ✨ Features
-
-- 🕸️ **Interactive Dependency Graph:** Force-directed node graph visualizing internal imports and circular dependencies.
-- 📊 **Code Health Metrics:** Instant calculation of Cyclomatic Complexity, Lines of Code (LOC), Coupling, and overall Repo Health Score.
-- 🤖 **AI-Powered Code Review:** Get file-level explanations and whole-repo architectural insights using **Gemini 1.5 Pro** or **OpenAI (GPT-4o)**.
-- 🌐 **GitHub URL Support:** Paste any public GitHub URL to automatically clone and analyze it.
-- 🎨 **Complexity Heatmap:** A tabular, filterable view to identify hotspots, tech debt, and large files.
-- ⚡ **Multi-Language Support:** Analyzes Python, JavaScript, TypeScript, and C/C++ repositories out of the box.
+3. **The AI Integration (REST API Middleware)**
+   - **File-Level Code Review:** Clicking any node in the graph opens a side panel and triggers a backend request to `/explain-file`. The backend securely passes the file's text to an AI provider.
+   - **AI Explanations:** The AI responds with a 5-bullet summary detailing the file's responsibility, key functions, dependencies, architectural fit, and a concrete improvement suggestion.
+   - **Repo-Level Insights:** An `/explain-repository` endpoint generates overarching architectural summaries and identifies systemic risks across the entire codebase.
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stack & Instructions to Compile/Run
 
-### Frontend (Dashboard & Visualization)
-- **Framework:** Next.js 14 (App Router)
-- **Styling:** Tailwind CSS, Glassmorphism design system
-- **Graphing:** `@xyflow/react` (React Flow) with `d3` force physics
-- **State Management:** Zustand
-- **Icons:** Lucide React
+### System Requirements
+- Python 3.10+
+- Node.js 18+
+- Git
 
-### Backend (Analysis Engine)
-- **Framework:** FastAPI (Python)
-- **Graph Processing:** NetworkX
-- **Database/Caching:** SQLite + SQLAlchemy (SHA-256 caching for AI calls)
-- **AI Integration:** `openai` SDK and `google-generativeai` SDK
+### 1. Backend Engine (FastAPI)
 
----
-
-## 🚀 Local Setup
-
-### 1. Backend Engine
-
-1. Navigate to the backend directory:
+1. Open a terminal and navigate to the backend directory:
    ```bash
    cd apps/analysis-engine
    ```
-2. Create a virtual environment and install dependencies:
+2. Create and activate a Python virtual environment:
    ```bash
+   # On macOS/Linux:
    python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   source venv/bin/activate
+   
+   # On Windows:
+   python -m venv venv
+   .\venv\Scripts\activate
+   ```
+3. Install dependencies:
+   ```bash
    pip install -r requirements.txt
    ```
-3. Set up your environment variables:
-   Copy `.env.example` to `.env` and add your API Key.
-   ```bash
-   cp .env.example .env
-   ```
-   *Note: You can provide EITHER an OpenAI API Key (starting with `sk-`) OR a Gemini API Key. The backend will automatically detect the provider.*
+4. Set up environment variables:
+   Create a `.env` file in the `apps/analysis-engine` folder and add your AI API key.
    ```env
-   GEMINI_API_KEY=your_api_key_here
+   # You can use either Gemini OR OpenAI
+   GEMINI_API_KEY=your_gemini_api_key_here
+   # OR
+   # GEMINI_API_KEY=sk-your_openai_api_key_here
    ```
-4. Run the API server:
+5. Run the API server:
    ```bash
-   uvicorn main:app --reload --port 8000
+   uvicorn main:app --reload --host 0.0.0.0 --port 8000
    ```
+   *The backend will be live at `http://localhost:8000`*
 
-### 2. Frontend Application
+### 2. Frontend Application (Next.js)
 
-1. Open a new terminal and navigate to the frontend directory:
+1. Open a **new** terminal window and navigate to the frontend directory:
    ```bash
    cd apps/frontend
    ```
@@ -100,24 +85,29 @@ This project successfully implements all requested deliverables:
    ```bash
    npm run dev
    ```
-4. Open your browser to `http://localhost:3000`.
+4. Access the application:
+   Open your browser and go to **`http://localhost:3000`**
 
 ---
 
-## 🌍 Deployment
+## 🚀 Assumptions & Additional Features for Verification
 
-### Deploying the Backend (e.g., Railway / Render)
-1. Ensure the `requirements.txt` is updated.
-2. The `main.py` is configured to bind to `0.0.0.0` automatically when deployed via standard platforms.
-3. Add the `GEMINI_API_KEY` to the Environment Variables in your hosting provider's dashboard.
-4. Set the startup command to: `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+To maximize utility and demonstrate technical depth, several assumptions were made and advanced features were integrated beyond the core requirements:
 
-### Deploying the Frontend (Vercel)
-1. Push your repository to GitHub.
-2. Import the project in Vercel.
-3. Set the Root Directory to `apps/frontend`.
-4. In the Vercel Environment Variables, add `NEXT_PUBLIC_API_URL` pointing to your deployed FastAPI backend URL (e.g., `https://repolens-backend.up.railway.app`).
-5. Click **Deploy**.
+### 1. Advanced Architecture
+- **Dual AI Provider Support:** Assuming testers might have access to different AI platforms, the AI integration automatically routes requests to **OpenAI (GPT-4o)** or **Google Gemini** depending on whether the API key provided begins with `sk-`. It bypasses deprecated Google SDKs and uses raw HTTPX REST calls for maximum reliability.
+- **SQLite AI Caching Layer:** Assuming LLM calls can be expensive and slow, the backend hashes the file contents (SHA-256) and caches the AI responses in a local SQLite database (`repolens.db`). If a file hasn't changed, the AI explanation loads instantly.
+
+### 2. Complex Graph Processing
+- **D3 Force Physics:** Instead of relying on raw React Flow placement (which defaults to a straight line), the frontend runs a `d3-force` simulation to naturally cluster related files and push apart disconnected modules.
+- **Complexity Heatmaps:** Nodes are color-coded (Green/Low, Yellow/Medium, Red/High) based on their cyclomatic complexity and scaled based on Lines of Code, allowing users to visually spot technical debt immediately.
+
+### 3. UX & Aesthetics
+- **Premium Glassmorphism UI:** Built with Tailwind CSS, the interface uses modern translucent panels (`backdrop-blur`) and fluid animations to feel like a premium developer tool rather than a standard internal dashboard.
+- **Scroll-to-Pan:** The React Flow canvas was explicitly configured with `panOnScroll`, `panOnDrag`, and `zoomOnPinch` to ensure the infinite canvas feels exactly like modern design tools (Figma, Miro).
+
+### 4. Code Base Scalability
+- **Monorepo Ready:** The project itself is structured as a monorepo under the `apps/` directory to separate frontend and backend cleanly, representing best practices for full-stack deployments.
 
 ---
 
