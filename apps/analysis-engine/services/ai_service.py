@@ -21,7 +21,7 @@ def get_ai_client(api_key: str):
     else:
         import google.generativeai as genai
         genai.configure(api_key=api_key)
-        return genai.GenerativeModel('gemini-2.0-flash'), "gemini"
+        return genai.GenerativeModel('gemini-1.5-flash'), "gemini"
 
 def hash_file(filepath: str) -> str:
     """Compute SHA256 hash of a file's contents."""

@@ -28,7 +28,7 @@ function FileNodeComponent({ data }: { data: GraphNode }) {
 
   return (
     <div 
-      className={`relative flex items-center justify-center p-4 rounded-xl border-2 shadow-lg backdrop-blur-md transition-all hover:scale-105 min-w-[120px] ${complexityClass}`}
+      className={`relative flex items-center justify-center p-4 rounded-xl border-2 shadow-sm hover:scale-105 hover:z-10 min-w-[120px] bg-surface ${complexityClass}`}
       style={{ transform: `scale(${1 + (scale - 1) * 0.15})` }}
       title={`${data.filepath}\nLOC: ${data.loc}\nComplexity: ${data.complexity}`}
     >
