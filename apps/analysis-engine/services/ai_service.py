@@ -1,10 +1,13 @@
 import os
 import hashlib
 import json
+import httpx
 from typing import Optional
 from pathlib import Path
 from sqlalchemy.orm import Session
 from database.models import AiSummary, RepoInsightCache
+
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
 
 def get_api_key() -> Optional[str]:
     return os.getenv("GEMINI_API_KEY")
@@ -13,15 +16,56 @@ def is_ai_available() -> bool:
     key = get_api_key()
     return bool(key and key.strip() and key != "your_gemini_api_key_here")
 
-def get_ai_client(api_key: str):
-    """Returns a client and a provider name ('openai' or 'gemini')."""
+def call_gemini(prompt: str, api_key: str) -> str:
+    """Call Google Gemini REST API directly, bypassing the deprecated SDK."""
+    resp = httpx.post(
+        GEMINI_API_URL,
+        params={"key": api_key},
+        json={
+            "contents": [{"parts": [{"text": prompt}]}]
+        },
+        timeout=120.0,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    return data["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+def call_openai(prompt: str, api_key: str, model: str = "gpt-4o") -> str:
+    """Call OpenAI chat completions API directly."""
+    from openai import OpenAI
+    client = OpenAI(api_key=api_key)
+    response = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return response.choices[0].message.content.strip()
+
+def call_openai_json(prompt: str, api_key: str, model: str = "gpt-4o-mini") -> str:
+    """Call OpenAI chat completions API with JSON response format."""
+    from openai import OpenAI
+    client = OpenAI(api_key=api_key)
+    response = client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        response_format={"type": "json_object"},
+    )
+    return response.choices[0].message.content.strip()
+
+def generate_text(prompt: str) -> str:
+    """Route to the correct AI provider based on the API key prefix."""
+    api_key = get_api_key()
     if api_key.startswith("sk-"):
-        from openai import OpenAI
-        return OpenAI(api_key=api_key), "openai"
+        return call_openai(prompt, api_key)
     else:
-        import google.generativeai as genai
-        genai.configure(api_key=api_key)
-        return genai.GenerativeModel('gemini-1.5-pro'), "gemini"
+        return call_gemini(prompt, api_key)
+
+def generate_json_text(prompt: str) -> str:
+    """Route to the correct AI provider, requesting JSON output."""
+    api_key = get_api_key()
+    if api_key.startswith("sk-"):
+        return call_openai_json(prompt, api_key)
+    else:
+        return call_gemini(prompt, api_key)
 
 def hash_file(filepath: str) -> str:
     """Compute SHA256 hash of a file's contents."""
@@ -107,17 +151,7 @@ Provide exactly 5 bullet points covering:
 Format each bullet point starting with a dash (-). Be specific and technical but concise."""
 
     try:
-        client, provider = get_ai_client(get_api_key())
-        
-        if provider == "openai":
-            response = client.chat.completions.create(
-                model="gpt-4o",
-                messages=[{"role": "user", "content": prompt}]
-            )
-            summary = response.choices[0].message.content.strip()
-        else:
-            response = client.generate_content(prompt)
-            summary = response.text.strip()
+        summary = generate_text(prompt)
 
         # Store in cache (upsert)
         existing = db.query(AiSummary).filter(AiSummary.filepath == filepath).first()
@@ -173,7 +207,7 @@ def explain_repository(repo_path: str, graph_data: dict, metrics: dict, db: Sess
 
     # Build prompt
     nodes_summary = []
-    for n in graph_data.get('nodes', [])[:30]:  # limit for prompt size
+    for n in graph_data.get('nodes', [])[:30]:
         nodes_summary.append(f"- {n['label']} ({n['type']}, {n['loc']} LOC, complexity: {n['complexity']})")
     
     edges_summary = []
@@ -208,24 +242,14 @@ Provide a JSON response (no markdown, just raw JSON) with this exact structure:
 }}"""
 
     try:
-        client, provider = get_ai_client(get_api_key())
+        text = generate_json_text(prompt)
         
-        if provider == "openai":
-            response = client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[{"role": "user", "content": prompt}],
-                response_format={ "type": "json_object" }
-            )
-            text = response.choices[0].message.content.strip()
-        else:
-            response = client.generate_content(prompt)
-            text = response.text.strip()
-            # Clean up potential markdown wrapping from Gemini
-            if text.startswith('```'):
-                text = text.split('```')[1]
-                if text.startswith('json'):
-                    text = text[4:]
-            text = text.strip()
+        # Clean up potential markdown wrapping
+        if text.startswith('```'):
+            text = text.split('```')[1]
+            if text.startswith('json'):
+                text = text[4:]
+        text = text.strip()
         
         result = json.loads(text)
 
