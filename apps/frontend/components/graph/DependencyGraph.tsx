@@ -79,12 +79,12 @@ export function DependencyGraph() {
         nodeTypes={nodeTypes}
         fitView
         fitViewOptions={{ padding: 0.2 }}
-        minZoom={0.1}
+        minZoom={0.3}
         maxZoom={4}
         proOptions={{ hideAttribution: true }}
       >
         <Background color="#1E293B" gap={16} size={1} />
-        <Controls className="!bg-surface !border-border !rounded-lg !shadow-lg" />
+        <Controls />
         
         {/* Graph Legend / Controls */}
         <Panel position="top-right" className="bg-surface/90 backdrop-blur border border-border p-3 rounded-lg shadow-xl">

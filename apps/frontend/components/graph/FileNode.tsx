@@ -24,19 +24,19 @@ function FileNodeComponent({ data }: { data: GraphNode }) {
   const complexityClass = getComplexityBgColor(data.complexity)
   
   // Calculate relative size based on LOC for visual hierarchy (min 40px, max 80px width base)
-  const scale = Math.min(Math.max(data.loc / 100, 1), 2.5)
+  const scale = Math.min(Math.max(data.loc / 50, 1), 3.0)
 
   return (
     <div 
-      className={`relative flex items-center justify-center p-3 rounded-xl border-2 shadow-lg backdrop-blur-md transition-all hover:scale-105 ${complexityClass}`}
-      style={{ transform: `scale(${1 + (scale - 1) * 0.1})` }}
+      className={`relative flex items-center justify-center p-4 rounded-xl border-2 shadow-lg backdrop-blur-md transition-all hover:scale-105 min-w-[120px] ${complexityClass}`}
+      style={{ transform: `scale(${1 + (scale - 1) * 0.15})` }}
       title={`${data.filepath}\nLOC: ${data.loc}\nComplexity: ${data.complexity}`}
     >
-      <Handle type="target" position={Position.Top} className="!bg-accent !w-2 !h-2 border-none" />
+      <Handle type="target" position={Position.Top} className="!bg-accent !w-3 !h-3 border-none" />
       
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex flex-col items-center gap-2">
         {getIcon(data.type)}
-        <div className="text-[10px] font-semibold truncate max-w-[100px] text-center mt-1">
+        <div className="text-xs font-semibold truncate max-w-[120px] text-center mt-1">
           {data.label}
         </div>
       </div>

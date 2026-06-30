@@ -26,10 +26,13 @@ async def explain_file_endpoint(request: ExplainFileRequest, db: Session = Depen
 
 @router.post("/explain-repository", response_model=RepoInsightsResponse)
 async def explain_repository_endpoint(request: ExplainRepoRequest, db: Session = Depends(get_db)):
-    repo_path = request.path.strip()
-    p = Path(repo_path)
-    if not p.exists() or not p.is_dir():
-        raise HTTPException(status_code=400, detail=f"Invalid repository path: {repo_path}")
+    raw_path = request.path.strip()
+    from services.repo_resolver import resolve_repo_path
+    
+    try:
+        repo_path = resolve_repo_path(raw_path)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     try:
         file_infos = scan_repository(repo_path)
