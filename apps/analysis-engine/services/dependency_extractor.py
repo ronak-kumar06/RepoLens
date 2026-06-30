@@ -1,4 +1,5 @@
 import re
+import os
 from pathlib import Path
 from typing import List, Optional
 
@@ -68,7 +69,7 @@ def resolve_relative_import(source_filepath: str, import_path: str, all_filepath
     """
     source_dir = Path(source_filepath).parent
     # Normalize the import path
-    import_path = import_path.replace('/', Path.sep).replace('\\', Path.sep)
+    import_path = import_path.replace('/', os.sep).replace('\\', os.sep)
     
     # Try common extensions
     candidate_bases = [
