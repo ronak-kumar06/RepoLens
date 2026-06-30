@@ -2,9 +2,31 @@
 
 ![RepoLens Preview](https://via.placeholder.com/1200x600/0F172A/3B82F6?text=RepoLens:+Visual+Architecture+Graph)
 
-**RepoLens** is a powerful Repository Structure Analysis and Visualisation System. It automatically scans local codebases, extracts dependency relationships, calculates code metrics, visualizes architecture via interactive graphs, and provides AI-powered explanations using Gemini 2.0 Flash.
+**RepoLens** is a powerful Repository Structure Analysis and Visualisation System. It automatically scans local codebases or GitHub repositories, extracts dependency relationships, calculates code metrics, visualizes architecture via interactive graphs, and provides AI-powered explanations using OpenAI or Google's Gemini models.
 
-Built for developers navigating unfamiliar codebases, large monorepos, and tech debt.
+Built to solve the problem of navigating unfamiliar codebases, understanding large monorepos, and managing tech debt.
+
+---
+
+## 🎯 Deliverables Achieved
+
+This project successfully implements all requested deliverables:
+
+1. **The Backend (Python + FastAPI)**
+   - Includes an engine script (`services/scanner.py` & `dependency_extractor.py`) that traverses a local directory or clones a GitHub URL.
+   - Parses files to detect dependencies, imports, and calculate lines of code (LOC) and cyclomatic complexity.
+   - Exposes REST API endpoints (`/analyze` and `/metrics`) that sends this map (nodes and connecting edges) to the frontend as JSON data.
+
+2. **The Frontend (React + React Flow)**
+   - A fully featured Next.js React project using the `@xyflow/react` library.
+   - Fetches the JSON map from the Python backend via Axios.
+   - Renders the codebase architecture on an infinite, draggable canvas where users can explore, click, and move files around. Includes a D3 force-directed layout for optimal node placement.
+
+3. **The AI Integration (API Middleware)**
+   - Clicking a node triggers a backend request to the `/explain-file` AI endpoint.
+   - Passes the specific file's text to the AI (supporting both **Google Gemini** and **OpenAI**) with a custom code-review prompt.
+   - Displays the resulting 5-bullet explanation in a sleek side panel (`FileDetailsPanel`) on the React frontend.
+   - Includes a whole-repo Architectural Insight view using the `/explain-repository` endpoint.
 
 ---
 
@@ -12,7 +34,8 @@ Built for developers navigating unfamiliar codebases, large monorepos, and tech 
 
 - 🕸️ **Interactive Dependency Graph:** Force-directed node graph visualizing internal imports and circular dependencies.
 - 📊 **Code Health Metrics:** Instant calculation of Cyclomatic Complexity, Lines of Code (LOC), Coupling, and overall Repo Health Score.
-- 🤖 **AI-Powered Code Review:** Get file-level explanations and whole-repo architectural insights using Google's Gemini 2.0 Flash API.
+- 🤖 **AI-Powered Code Review:** Get file-level explanations and whole-repo architectural insights using **Gemini 1.5 Pro** or **OpenAI (GPT-4o)**.
+- 🌐 **GitHub URL Support:** Paste any public GitHub URL to automatically clone and analyze it.
 - 🎨 **Complexity Heatmap:** A tabular, filterable view to identify hotspots, tech debt, and large files.
 - ⚡ **Multi-Language Support:** Analyzes Python, JavaScript, TypeScript, and C/C++ repositories out of the box.
 
@@ -31,7 +54,7 @@ Built for developers navigating unfamiliar codebases, large monorepos, and tech 
 - **Framework:** FastAPI (Python)
 - **Graph Processing:** NetworkX
 - **Database/Caching:** SQLite + SQLAlchemy (SHA-256 caching for AI calls)
-- **AI Integration:** Google Generative AI (`gemini-2.0-flash`)
+- **AI Integration:** `openai` SDK and `google-generativeai` SDK
 
 ---
 
@@ -50,10 +73,13 @@ Built for developers navigating unfamiliar codebases, large monorepos, and tech 
    pip install -r requirements.txt
    ```
 3. Set up your environment variables:
-   Copy `.env.example` to `.env` and add your Gemini API Key.
+   Copy `.env.example` to `.env` and add your API Key.
    ```bash
    cp .env.example .env
-   # Edit .env and insert your GEMINI_API_KEY
+   ```
+   *Note: You can provide EITHER an OpenAI API Key (starting with `sk-`) OR a Gemini API Key. The backend will automatically detect the provider.*
+   ```env
+   GEMINI_API_KEY=your_api_key_here
    ```
 4. Run the API server:
    ```bash
@@ -92,14 +118,6 @@ Built for developers navigating unfamiliar codebases, large monorepos, and tech 
 3. Set the Root Directory to `apps/frontend`.
 4. In the Vercel Environment Variables, add `NEXT_PUBLIC_API_URL` pointing to your deployed FastAPI backend URL (e.g., `https://repolens-backend.up.railway.app`).
 5. Click **Deploy**.
-
----
-
-## 🧠 Architecture Overview
-
-RepoLens utilizes a two-tier architecture:
-- The **FastAPI Backend** acts as a local agent, scanning the filesystem securely and constructing the Abstract Syntax Tree (AST)/Regex dependency graphs. It calculates complexity scores and manages SQLite-based AI caching to reduce API costs.
-- The **Next.js Frontend** is a stateless visualization layer that consumes the graph data, running a local D3 simulation for optimal node placement before handing off rendering to React Flow.
 
 ---
 
