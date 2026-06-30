@@ -8,24 +8,19 @@ from services.scanner import scan_repository
 from services.metrics_engine import calculate_file_metrics, calculate_repo_metrics
 from services.graph_builder import build_graph
 from services.health_score import calculate_health_score
+from services.repo_resolver import resolve_repo_path
 
 router = APIRouter()
 
 @router.post("/analyze", response_model=GraphData)
 async def analyze_repository(request: AnalyzeRequest, db: Session = Depends(get_db)):
-    repo_path = request.path.strip()
+    raw_path = request.path.strip()
     
-    path = Path(repo_path)
-    if not path.exists():
-        raise HTTPException(
-            status_code=400,
-            detail=f"Path does not exist: {repo_path}"
-        )
-    if not path.is_dir():
-        raise HTTPException(
-            status_code=400,
-            detail=f"Path is not a directory: {repo_path}"
-        )
+    # Resolve: GitHub URL → cloned local path, or validate local path
+    try:
+        repo_path = resolve_repo_path(raw_path)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     try:
         # 1. Scan files
@@ -86,12 +81,13 @@ async def analyze_repository(request: AnalyzeRequest, db: Session = Depends(get_
 
 
 @router.get("/metrics", response_model=RepoMetrics)
-async def get_metrics(path: str = Query(..., description="Absolute path to the repository")):
-    repo_path = path.strip()
+async def get_metrics(path: str = Query(..., description="Absolute path or GitHub URL to the repository")):
+    raw_path = path.strip()
     
-    p = Path(repo_path)
-    if not p.exists() or not p.is_dir():
-        raise HTTPException(status_code=400, detail=f"Invalid repository path: {repo_path}")
+    try:
+        repo_path = resolve_repo_path(raw_path)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     try:
         file_infos = scan_repository(repo_path)

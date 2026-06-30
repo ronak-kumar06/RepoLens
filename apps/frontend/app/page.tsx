@@ -55,7 +55,7 @@ export default function Home() {
               type="text"
               value={path}
               onChange={(e) => setPath(e.target.value)}
-              placeholder="Enter absolute path (e.g. C:\Users\name\project)"
+              placeholder="Local path or GitHub URL (e.g. https://github.com/user/repo)"
               className="w-full h-14 pl-12 pr-4 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all shadow-lg"
               required
             />
