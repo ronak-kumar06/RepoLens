@@ -79,8 +79,12 @@ export function DependencyGraph() {
         nodeTypes={nodeTypes}
         fitView
         fitViewOptions={{ padding: 0.2 }}
-        minZoom={0.3}
+        minZoom={0.1}
         maxZoom={4}
+        panOnScroll
+        panOnDrag
+        zoomOnPinch
+        selectionOnDrag={false}
         proOptions={{ hideAttribution: true }}
       >
         <Background color="#1E293B" gap={16} size={1} />
